@@ -14,7 +14,8 @@ nebulae, galaxies, planets, the Milky Way and Earth seen from orbit.
 - **Tidy.** Keeps only the last *N* downloads (10 by default) in
   `~/.local/share/daily-space-wallpaper/`.
 
-Supports GNOME Shell 45–49.
+Supports GNOME Shell 45–49. A **Windows 11** port that also changes the lock screen
+is in [`windows/`](windows/README.md).
 
 ## Install
 
