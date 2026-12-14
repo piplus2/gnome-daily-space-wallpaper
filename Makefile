@@ -1,7 +1,7 @@
 UUID := daily-space-wallpaper@piplus2.github.io
 ZIP := $(UUID).shell-extension.zip
 
-.PHONY: pack install lint clean
+.PHONY: pack install clean
 
 # Builds the zip to upload to extensions.gnome.org.
 pack: clean
@@ -14,9 +14,6 @@ pack: clean
 # (Wayland) or press Alt+F2 then r (X11), then enable it.
 install: pack
 	gnome-extensions install --force $(ZIP)
-
-lint:
-	npx eslint .
 
 clean:
 	rm -f $(ZIP) schemas/gschemas.compiled

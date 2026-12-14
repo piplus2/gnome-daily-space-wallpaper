@@ -15,6 +15,22 @@ const RESOLUTIONS = [
     {id: '4k', label: '4K (3840 × 2160)'},
 ];
 
+/**
+ * A row that opens `uri` in the browser when clicked.
+ */
+function linkRow(title, uri) {
+    const row = new Adw.ActionRow({
+        title,
+        subtitle: uri.replace(/^https:\/\//, '').replace(/\/$/, ''),
+        activatable: true,
+    });
+    row.add_suffix(new Gtk.Image({icon_name: 'adw-external-link-symbolic'}));
+    row.connect('activated', () => {
+        new Gtk.UriLauncher({uri}).launch(row.get_root(), null, null);
+    });
+    return row;
+}
+
 export default class DailySpaceWallpaperPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
@@ -121,28 +137,9 @@ export default class DailySpaceWallpaperPreferences extends ExtensionPreferences
                 'with or endorsed by NASA.',
         });
 
-        const linkRow = new Adw.ActionRow({
-            title: 'NASA Image and Video Library',
-            subtitle: 'images.nasa.gov',
-            activatable: true,
-        });
-        linkRow.add_suffix(new Gtk.Image({icon_name: 'adw-external-link-symbolic'}));
-        linkRow.connect('activated', () => {
-            Gtk.show_uri(linkRow.get_root(), 'https://images.nasa.gov/', 0);
-        });
-        group.add(linkRow);
-
-        const guidelinesRow = new Adw.ActionRow({
-            title: 'NASA media usage guidelines',
-            subtitle: 'www.nasa.gov/nasa-brand-center/images-and-media',
-            activatable: true,
-        });
-        guidelinesRow.add_suffix(new Gtk.Image({icon_name: 'adw-external-link-symbolic'}));
-        guidelinesRow.connect('activated', () => {
-            Gtk.show_uri(guidelinesRow.get_root(),
-                'https://www.nasa.gov/nasa-brand-center/images-and-media/', 0);
-        });
-        group.add(guidelinesRow);
+        group.add(linkRow('NASA Image and Video Library', 'https://images.nasa.gov/'));
+        group.add(linkRow('NASA media usage guidelines',
+            'https://www.nasa.gov/nasa-brand-center/images-and-media/'));
 
         return group;
     }

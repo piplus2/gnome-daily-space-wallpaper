@@ -13,7 +13,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {CATEGORIES} from './lib/categories.js';
 import {NasaImageSource} from './lib/nasa.js';
-import {downloadWallpaper, pruneWallpapers} from './lib/storage.js';
+import {downloadWallpaper, ensureDirectory, pruneWallpapers} from './lib/storage.js';
 
 // How often to check whether a new day has started (also the retry delay
 // after a failed update, e.g. when offline).
@@ -21,12 +21,13 @@ const CHECK_INTERVAL_SECONDS = 15 * 60;
 // Delay the first check after login so we don't compete with session startup.
 const STARTUP_DELAY_SECONDS = 20;
 const RECENT_IDS_TO_REMEMBER = 200;
-const MAX_TARGET = {width: 3840, height: 2160};
 const RESOLUTION_PRESETS = {
     '1080p': {width: 1920, height: 1080},
     '1440p': {width: 2560, height: 1440},
     '4k': {width: 3840, height: 2160},
 };
+// Largest size used for 'auto': bigger screens get a 4K image.
+const MAX_TARGET = RESOLUTION_PRESETS['4k'];
 const BACKGROUND_SCHEMA = 'org.gnome.desktop.background';
 const USER_AGENT = 'daily-space-wallpaper-gnome-extension';
 
@@ -232,8 +233,7 @@ export default class DailySpaceWallpaperExtension extends Extension {
             this._settings.set_string('last-update', today());
             this._setBusy(false);
 
-            await pruneWallpapers(this._wallpaperDir,
-                this._settings.get_int('keep-count'), file, cancellable);
+            this._pruneWallpapers(file, cancellable);
         } catch (e) {
             if (e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
                 return;
@@ -241,6 +241,20 @@ export default class DailySpaceWallpaperExtension extends Extension {
             // The extension may have been disabled while we were waiting.
             if (this._settings)
                 this._setBusy(false, e.message);
+        }
+    }
+
+    /**
+     * Deletes old downloads. Failures are only logged: the new wallpaper is
+     * already set, so they shouldn't be reported as a failed update.
+     */
+    async _pruneWallpapers(currentFile, cancellable) {
+        try {
+            await pruneWallpapers(this._wallpaperDir,
+                this._settings.get_int('keep-count'), currentFile, cancellable);
+        } catch (e) {
+            if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+                console.warn(`[${this.metadata.name}] Could not delete old wallpapers: ${e.message}`);
         }
     }
 
@@ -266,12 +280,15 @@ export default class DailySpaceWallpaperExtension extends Extension {
             this._launchUri(url);
     }
 
-    openWallpaperFolder() {
+    async openWallpaperFolder() {
+        // The extension may be disabled while we wait, so keep our own reference.
+        const dir = this._wallpaperDir;
         try {
-            this._wallpaperDir.make_directory_with_parents(null);
-        } catch {
-            // Already exists.
+            await ensureDirectory(dir, null);
+        } catch (e) {
+            console.warn(`[${this.metadata.name}] Could not create ${dir.get_path()}: ${e.message}`);
+            return;
         }
-        this._launchUri(this._wallpaperDir.get_uri());
+        this._launchUri(dir.get_uri());
     }
 }
